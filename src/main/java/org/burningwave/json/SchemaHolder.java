@@ -42,12 +42,21 @@ import com.fasterxml.jackson.module.jsonSchema.factories.SchemaFactoryWrapper;
 import com.fasterxml.jackson.module.jsonSchema.factories.VisitorContext;
 
 
+/**
+ * Generates the JSON schemas of the classes with the {@code jsonSchema} module of Jackson, and keeps them: the
+ * validator ({@link Validator}) visits an object of a class along the schema of its class.
+ */
 @SuppressWarnings("unchecked")
 public class SchemaHolder {
 	private final Map<Class<?>, JsonSchema> jsonSchemasForClasses;
 	final ObjectMapper objectMapper;
 	final JsonSchemaGenerator jsonSchemaGenerator;
 
+	/**
+	 * Creates a holder that generates the schemas with the given object mapper.
+	 *
+	 * @param objectMapper the object mapper
+	 */
 	public SchemaHolder(
 		ObjectMapper objectMapper
 	) {
@@ -63,6 +72,14 @@ public class SchemaHolder {
 	    jsonSchemasForClasses = new LinkedHashMap<>();
 	}
 
+	/**
+	 * Returns the JSON schema of the class of an object, generating it at the first request for the class. The
+	 * exceptions of the generation are thrown even though they are not declared.
+	 *
+	 * @param <I> the type of the object
+	 * @param jsonObject the object
+	 * @return the schema
+	 */
 	public <I> JsonSchema getJsonSchema(I jsonObject) {
 		Class<I> jsonObjectClass = (Class<I>)jsonObject.getClass();
 		JsonSchema jsonSchema = jsonSchemasForClasses.get(jsonObjectClass);

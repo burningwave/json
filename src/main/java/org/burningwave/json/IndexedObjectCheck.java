@@ -34,6 +34,14 @@ import java.util.function.Predicate;
 import com.fasterxml.jackson.module.jsonSchema.JsonSchema;
 import com.fasterxml.jackson.module.jsonSchema.types.ArraySchema;
 
+/**
+ * A check of the arrays of a JSON object, created by the methods of {@link Check} for the arrays, such as
+ * {@link Check#forAllIndexedObjects()}: the raw value of each node is the list of its elements, and a check created for
+ * a type of element selects only the arrays whose items have a JSON schema of that type. These checks are executed only
+ * in the validation of an object of a class (see {@link Validator#validateRaw(Validation.Context)}).
+ *
+ * @param <I> the type of the elements
+ */
 public class IndexedObjectCheck<I> extends Check.Abst<ArraySchema, List<I>, IndexedObjectCheck<I>> {
 	Class<? extends JsonSchema> itemsSchemaClass;
 

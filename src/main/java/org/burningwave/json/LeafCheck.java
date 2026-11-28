@@ -33,18 +33,34 @@ import java.util.function.Predicate;
 import com.fasterxml.jackson.module.jsonSchema.JsonSchema;
 import com.fasterxml.jackson.module.jsonSchema.types.StringSchema;
 
+/**
+ * A check of the values of a JSON object, that is the nodes that are neither objects nor arrays, created by the methods
+ * of {@link Check} for the values, such as {@link Check#forAllValues()}.
+ *
+ * @param <S> the type of the JSON schema of the values
+ * @param <T> the type of the values
+ */
 public class LeafCheck<S extends JsonSchema, T> extends Check.Abst<S, T, LeafCheck<S, T>> {
 
 	LeafCheck(Class<S> jsonSchemaClass, Predicate<Path.Validation.Context<S,T>> predicate) {
 		super(jsonSchemaClass, predicate);
 	}
 
+	/**
+	 * A check of the string values, with the actions specific to strings.
+	 */
 	public static class OfString extends LeafCheck<StringSchema, String>{
 
 		OfString(Predicate<Path.Validation.Context<StringSchema, String>> predicate) {
 			super(StringSchema.class, predicate);
 		}
 
+		/**
+		 * Adds an action that rejects an empty string with the check type {@code IS_EMPTY} and the message
+		 * {@code is empty}. On a {@code null} value, the action throws a {@link NullPointerException}.
+		 *
+		 * @return this check
+		 */
 		public OfString checkNotEmpty() {
 			return (OfString)execute(pathValidationContext -> {
 				if (pathValidationContext.getRawValue().isEmpty()) {

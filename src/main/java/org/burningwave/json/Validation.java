@@ -47,8 +47,25 @@ import com.fasterxml.jackson.module.jsonSchema.types.NumberSchema;
 import com.fasterxml.jackson.module.jsonSchema.types.ObjectSchema;
 import com.fasterxml.jackson.module.jsonSchema.types.StringSchema;
 
+/**
+ * The configuration ({@link Validation.Config}) and the context ({@link Validation.Context}) of a validation of a JSON
+ * object by a {@link Validator}, and the exception of a rejected value ({@link Validation.Exception}).
+ */
 public interface Validation {
 
+	/**
+	 * The configuration of a validation: the JSON object, the filters of the nodes and of the checks, the selected
+	 * groups of checks, the behavior at the first rejected value and the logging:
+	 * <pre>{@code
+	 * Collection<Throwable> exceptions = validator.validate(
+	 *     Validation.Config.forJsonObject(jsonObject)
+	 *     .withPathFilter(pathValidationContext -> !pathValidationContext.getPath().startsWith("internal"))
+	 *     .withCompleteValidation()
+	 * );
+	 * }</pre>
+	 *
+	 * @param <I> the type of the JSON object
+	 */
 	public static class Config<I> {
 		private static final Predicate<Path.Validation.Context<?, ?>> DEFAULT_PATH_FILTER;
 		private static final Function<Check<?, ?, ?>, Predicate<Path.Validation.Context<?, ?>>> DEFAULT_CHECK_FILTER;
@@ -77,40 +94,94 @@ public interface Validation {
 			this.checkGroupIds = new ArrayList<>();
 		}
 
+		/**
+		 * Creates the configuration of the validation of a JSON object, which checks all the nodes with the checks
+		 * registered without a group, stops at the first rejected value and logs the failures.
+		 *
+		 * @param <I> the type of the JSON object
+		 * @param jsonObject the JSON object, a {@link java.util.function.Supplier} of it, or its {@link ObjectHandler}
+		 * @return the configuration
+		 */
 		public static <I> Config<I> forJsonObject(I jsonObject) {
 			return new Config<>(jsonObject);
 		}
 
+		/**
+		 * Sets the filter of the nodes: a node that it does not accept is not checked, and neither are its descendants.
+		 * The filter applies only to the validation of an object of a class.
+		 *
+		 * @param pathFilter the filter
+		 * @return this configuration
+		 */
 		public Config<I> withPathFilter(Predicate<Path.Validation.Context<?, ?>> pathFilter) {
 			this.pathFilter = pathFilter;
 			return this;
 		}
 
+		/**
+		 * Sets the filter of the checks, which returns for each check the predicate of the nodes on which the check can
+		 * be executed. The filter applies only to the validation of an object of a class.
+		 *
+		 * @param checkFilter the filter
+		 * @return this configuration
+		 */
 		public Config<I> withCheckFilter(Function<Check<?, ?, ?>, Predicate<Path.Validation.Context<?, ?>>> checkFilter) {
 			this.checkFilter = checkFilter;
 			return this;
 		}
 
+		/**
+		 * Makes the validation go on after a rejected value and collect the exceptions of all the rejected values,
+		 * which {@link Validator#validate(Validation.Config)} returns.
+		 *
+		 * @return this configuration
+		 */
 		public Config<I> withCompleteValidation() {
 			this.validateAll = true;
 			return this;
 		}
 
+		/**
+		 * Makes the validation stop at the first rejected value, whose exception is thrown even though it is not
+		 * declared: this is the default.
+		 *
+		 * @return this configuration
+		 */
 		public Config<I> withExitStrategyAtFirstError() {
 			this.validateAll = false;
 			return this;
 		}
 
+		/**
+		 * Selects groups of checks ({@link Validator#registerCheck(String, Check...)}) to execute instead of the checks
+		 * registered without a group. With the current implementation the validation fails when groups are selected: it
+		 * throws a {@link ClassCastException}, or a {@link NullPointerException} if a selected group has no checks of a
+		 * kind, see {@link Validator#computeChecks(java.util.Collection, java.util.Map, java.util.Collection)}.
+		 *
+		 * @param checkGroupIds the identifiers of the groups
+		 * @return this configuration
+		 */
 		public Config<I> withTheseChecks(String... checkGroupIds) {
 			this.checkGroupIds.addAll(Arrays.asList(checkGroupIds));
 			return this;
 		}
 
+		/**
+		 * Disables the logging of the validation.
+		 *
+		 * @return this configuration
+		 */
 		public Config<I> disableLogging() {
 			this.logMode = 0;
 			return this;
 		}
 
+		/**
+		 * Enables the detailed logging of the validation, at the debug level: the start and the end of the validation
+		 * of each node with checks, and the nodes skipped or without checks. By default only the failures are logged.
+		 *
+		 * @return this configuration
+		 */
 		public Config<I> enableDeepLogging() {
 			this.logMode = 2;
 			return this;
@@ -129,8 +200,16 @@ public interface Validation {
 		}
 	}
 
+	/**
+	 * The context of a validation, shared by the contexts of the validation of its nodes
+	 * ({@link Path.Validation.Context}): it holds the configuration, the handler of the root of the JSON object, the
+	 * checks and the exceptions collected.
+	 */
 	public static class Context {
 		static final String MOCK_SCHEMA_LABEL;
+		/**
+		 * The logger of SLF4J, an {@code org.slf4j.Logger}, or {@code null} if SLF4J is not in the class path.
+		 */
 		protected static final Object logger;
 
 		static {
@@ -219,28 +298,61 @@ public interface Validation {
 				 (jsonSchema instanceof BooleanSchema && value instanceof Boolean);
 		}
 
+		/**
+		 * Returns the handler of the root of the validated object.
+		 *
+		 * @return the handler
+		 */
 		public ObjectHandler getInputHandler() {
 			return inputHandler;
 		}
 
 	}
 
+	/**
+	 * The exception of a value rejected by a check, built by the default builder of the exceptions of the validator
+	 * ({@link Validator#DEFAULT_EXCEPTION_BUILDER}): its message is the path of the node, a colon and the message of
+	 * the check.
+	 */
 	public static class Exception extends RuntimeException {
 		private static final long serialVersionUID = 391707186751457489L;
 
+		/**
+		 * The path of the node whose value is rejected.
+		 */
 		protected final String path;
+		/**
+		 * The type of the check that rejects the value.
+		 */
 		protected final String checkType;
 
+		/**
+		 * Creates the exception of a rejected value.
+		 *
+		 * @param path the path of the node
+		 * @param checkType the type of the check, such as {@code IS_NULL}
+		 * @param message the message of the check
+		 */
 		public Exception(String path, String checkType, String message) {
 			super(path + ": " + message);
 			this.path = path;
 			this.checkType = checkType;
 		}
 
+		/**
+		 * Returns the path of the node whose value is rejected.
+		 *
+		 * @return the path
+		 */
 		public String getPath() {
 			return path;
 		}
 
+		/**
+		 * Returns the type of the check that rejects the value.
+		 *
+		 * @return the type of the check
+		 */
 		public String getCheckType() {
 			return this.checkType;
 		}

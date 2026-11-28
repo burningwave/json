@@ -33,6 +33,10 @@ import java.util.function.Predicate;
 
 import com.fasterxml.jackson.module.jsonSchema.types.ObjectSchema;
 
+/**
+ * A check of the objects of a JSON object, created by the methods of {@link Check} for the objects, such as
+ * {@link Check#forAllObjects()}: the raw value of each node is the map of its properties.
+ */
 public class ObjectCheck extends Check.Abst<ObjectSchema, Map<String, Object>, ObjectCheck> {
 
 	ObjectCheck(

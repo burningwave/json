@@ -37,6 +37,21 @@ import org.burningwave.Executor;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+/**
+ * The entry point of the library: it holds an {@link ObjectMapper} of Jackson, creates the handlers that search the
+ * nodes of the JSON objects ({@link ObjectHandler}) and holds the validator of the JSON objects ({@link Validator}),
+ * which use that object mapper:
+ * <pre>{@code
+ * Facade facade = Facade.create();
+ * ObjectHandler objectHandler = facade.newObjectHandler(inputStream, Root.class);
+ * Sport sport = objectHandler.newValueFinder().findFirstForPathEndsWith("sport");
+ * Collection<Throwable> exceptions = facade.validator().registerCheck(
+ *     Check.forAll().checkMandatory()
+ * ).validate(
+ *     Validation.Config.forJsonObject(objectHandler.getValue()).withCompleteValidation()
+ * );
+ * }</pre>
+ */
 public class Facade {
 
 	private ObjectMapper objectMapper;
@@ -55,46 +70,127 @@ public class Facade {
 		);
 	}
 
+	/**
+	 * Creates a facade with a new {@link ObjectMapper}.
+	 *
+	 * @return the new facade
+	 */
 	public static Facade create() {
 		return new Facade();
 	}
 
+	/**
+	 * Creates a facade that uses the given object mapper.
+	 *
+	 * @param objectMapper the object mapper
+	 * @return the new facade
+	 */
 	public static Facade create(ObjectMapper objectMapper) {
 		return new Facade(objectMapper);
 	}
 
+	/**
+	 * Returns the object mapper of this facade.
+	 *
+	 * @return the object mapper
+	 */
 	public ObjectMapper objectMapper() {
 		return objectMapper;
 	}
 
+	/**
+	 * Creates the handler of the root of a JSON object, see {@link ObjectHandler#create(ObjectMapper, Object)}.
+	 *
+	 * @param jsonObject the JSON object: an object of any class, a map, a collection or a simple value
+	 * @return the handler
+	 */
 	public ObjectHandler newObjectHandler(Object jsonObject) {
 		return ObjectHandler.create(objectMapper, jsonObject);
 	}
 
+	/**
+	 * Reads a JSON object of a type from bytes with the object mapper, and creates the handler of its root. The
+	 * exceptions of the reading are thrown even though they are not declared.
+	 *
+	 * @param <T> the type of the object
+	 * @param src the bytes of the JSON
+	 * @param type the type of the object
+	 * @return the handler
+	 */
 	public <T> ObjectHandler newObjectHandler(byte[] src, Class<T> type) {
 		return Executor.get(() -> ObjectHandler.create(objectMapper, objectMapper.readValue(src, type)));
 	}
 
+	/**
+	 * Reads a JSON object of a type from a file with the object mapper, and creates the handler of its root. The
+	 * exceptions of the reading are thrown even though they are not declared.
+	 *
+	 * @param <T> the type of the object
+	 * @param src the file
+	 * @param type the type of the object
+	 * @return the handler
+	 */
 	public <T> ObjectHandler newObjectHandler(File src, Class<T> type) {
 		return Executor.get(() -> ObjectHandler.create(objectMapper, objectMapper.readValue(src, type)));
 	}
 
+	/**
+	 * Reads a JSON object of a type from a stream with the object mapper, and creates the handler of its root. The
+	 * exceptions of the reading are thrown even though they are not declared.
+	 *
+	 * @param <T> the type of the object
+	 * @param src the stream
+	 * @param type the type of the object
+	 * @return the handler
+	 */
 	public <T> ObjectHandler newObjectHandler(InputStream src, Class<T> type) {
 		return Executor.get(() -> ObjectHandler.create(objectMapper, objectMapper.readValue(src, type)));
 	}
 
+	/**
+	 * Reads a JSON object of a type from a reader with the object mapper, and creates the handler of its root. The
+	 * exceptions of the reading are thrown even though they are not declared.
+	 *
+	 * @param <T> the type of the object
+	 * @param src the reader
+	 * @param type the type of the object
+	 * @return the handler
+	 */
 	public <T> ObjectHandler newObjectHandler(Reader src, Class<T> type) {
 		return Executor.get(() -> ObjectHandler.create(objectMapper, objectMapper.readValue(src, type)));
 	}
 
+	/**
+	 * Reads a JSON object of a type from a string with the object mapper, and creates the handler of its root. The
+	 * exceptions of the reading are thrown even though they are not declared.
+	 *
+	 * @param <T> the type of the object
+	 * @param src the JSON
+	 * @param type the type of the object
+	 * @return the handler
+	 */
 	public <T> ObjectHandler newObjectHandler(String src, Class<T> type) {
 		return Executor.get(() -> ObjectHandler.create(objectMapper, objectMapper.readValue(src, type)));
 	}
 
+	/**
+	 * Reads a JSON object of a type from a URL with the object mapper, and creates the handler of its root. The
+	 * exceptions of the reading are thrown even though they are not declared.
+	 *
+	 * @param <T> the type of the object
+	 * @param src the URL
+	 * @param type the type of the object
+	 * @return the handler
+	 */
 	public <T> ObjectHandler newObjectHandler(URL src, Class<T> type) {
 		return Executor.get(() -> ObjectHandler.create(objectMapper, objectMapper.readValue(src, type)));
 	}
 
+	/**
+	 * Returns the validator of this facade, which uses its object mapper.
+	 *
+	 * @return the validator
+	 */
 	public Validator validator() {
 		return this.validator;
 	}
