@@ -43,7 +43,7 @@
 	<licenses>
 		<license>
 			<name>MIT License</name>
-			<url>https://github.com/burningwave/json/blob/master/LICENSE</url>
+			<url>https://github.com/burningwave/json/blob/main/LICENSE</url>
 			<distribution>repo</distribution>
 		</license>
 	</licenses>
@@ -366,7 +366,7 @@
 					<instructions>					
 						<built-by>${organization.name}</built-by>
 						<Bundle-Category>Utilities</Bundle-Category>
-						<Bundle-License>https://github.com/burningwave/json/blob/master/LICENSE</Bundle-License>
+						<Bundle-License>https://github.com/burningwave/json/blob/main/LICENSE</Bundle-License>
 						<Bundle-ManifestVersion>2</Bundle-ManifestVersion>
 						<Bundle-Name>JSON</Bundle-Name>
 						<Bundle-SymbolicName>${project.groupId}.${project.artifactId}</Bundle-SymbolicName>
