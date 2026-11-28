@@ -41,7 +41,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-import org.burningwave.Classes;
 import org.burningwave.Strings;
 
 import com.fasterxml.jackson.module.jsonSchema.JsonSchema;
@@ -464,9 +463,6 @@ public class Path {
 			 * @return the value
 			 */
 			public T getValue() {
-				if (rawValue != null && !Classes.INSTANCE.isPrimitive(rawValue)) {
-					getRootHandler().newValueFinder().findForPathEquals(this.path);
-				}
 				return rawValue;
 			}
 
@@ -484,10 +480,12 @@ public class Path {
 			 * Returns the value of the parent node, as {@link #findValue(String...)} does with the path {@code ../}.
 			 *
 			 * @param <V> the type of the value
-			 * @return the value, or {@code null}
-			 * @throws IllegalArgumentException if this node is the root
+			 * @return the value, or {@code null} if this node is the root or if the value is not found
 			 */
 			public <V> V getParent() {
+				if (isRoot()) {
+					return null;
+				}
 				return findValue(Path.Segment.parent);
 			}
 
@@ -495,10 +493,12 @@ public class Path {
 			 * Returns the handler of the parent node, as {@link #findObjectHandler(String...)} does with the path
 			 * {@code ../}.
 			 *
-			 * @return the handler, or {@code null}
-			 * @throws IllegalArgumentException if this node is the root
+			 * @return the handler, or {@code null} if this node is the root or if the handler is not found
 			 */
 			public ObjectHandler getParentObjectHandler() {
+				if (isRoot()) {
+					return null;
+				}
 				return findObjectHandler(Path.Segment.parent);
 			}
 

@@ -81,7 +81,7 @@ public interface Check<S extends JsonSchema, T, O extends Check<S, T, O>> {
 
 	/**
 	 * Adds an action that the check executes on each node that it selects, after the actions added before. A
-	 * {@link Check.Group} instead sets the action on each of its checks, replacing their actions.
+	 * {@link Check.Group} adds the action to each of its checks.
 	 *
 	 * @param action the action, which can reject the value through
 	 * {@link Path.Validation.Context#rejectValue(String, String, Object...)}
@@ -360,7 +360,7 @@ public interface Check<S extends JsonSchema, T, O extends Check<S, T, O>> {
 	 * @param pathSegments the segments of the path
 	 * @return the check
 	 */
-	public static LeafCheck<IntegerSchema, String> whenIntegerValuePathStartsWith(String... pathSegments) {
+	public static LeafCheck<IntegerSchema, Integer> whenIntegerValuePathStartsWith(String... pathSegments) {
 		return new LeafCheck<>(
 			IntegerSchema.class,
 			Abst.buildPathPredicate(Path.of(pathSegments), Path.INSTANCE::toStartsWithRegEx)
@@ -373,7 +373,7 @@ public interface Check<S extends JsonSchema, T, O extends Check<S, T, O>> {
 	 * @param pathSegments the segments of the path
 	 * @return the check
 	 */
-	public static LeafCheck<IntegerSchema, String> whenIntegerValuePathEndsWith(String... pathSegments) {
+	public static LeafCheck<IntegerSchema, Integer> whenIntegerValuePathEndsWith(String... pathSegments) {
 		return new LeafCheck<>(
 			IntegerSchema.class,
 			Abst.buildPathPredicate(Path.of(pathSegments), Path.INSTANCE::toEndsWithRegEx)
@@ -386,7 +386,7 @@ public interface Check<S extends JsonSchema, T, O extends Check<S, T, O>> {
 	 * @param pathSegments the segments of the path
 	 * @return the check
 	 */
-	public static LeafCheck<IntegerSchema, String> whenIntegerValuePathContains(String... pathSegments) {
+	public static LeafCheck<IntegerSchema, Integer> whenIntegerValuePathContains(String... pathSegments) {
 		return new LeafCheck<>(
 			IntegerSchema.class,
 			Abst.buildPathPredicate(Path.of(pathSegments), Path.INSTANCE::toContainsRegEx)
@@ -399,7 +399,7 @@ public interface Check<S extends JsonSchema, T, O extends Check<S, T, O>> {
 	 * @param pathSegments the segments of the path
 	 * @return the check
 	 */
-	public static LeafCheck<IntegerSchema, String> whenIntegerValuePathEquals(String... pathSegments) {
+	public static LeafCheck<IntegerSchema, Integer> whenIntegerValuePathEquals(String... pathSegments) {
 		return new LeafCheck<>(
 			IntegerSchema.class,
 			Abst.buildPathPredicate(Path.of(pathSegments), Path.INSTANCE::toRegEx)
@@ -433,7 +433,7 @@ public interface Check<S extends JsonSchema, T, O extends Check<S, T, O>> {
 	 * @param pathSegments the segments of the path
 	 * @return the check
 	 */
-	public static LeafCheck<NumberSchema, String> whenNumberValuePathStartsWith(String... pathSegments) {
+	public static LeafCheck<NumberSchema, Number> whenNumberValuePathStartsWith(String... pathSegments) {
 		return new LeafCheck<>(
 			NumberSchema.class,
 			Abst.buildPathPredicate(Path.of(pathSegments), Path.INSTANCE::toStartsWithRegEx)
@@ -447,7 +447,7 @@ public interface Check<S extends JsonSchema, T, O extends Check<S, T, O>> {
 	 * @param pathSegments the segments of the path
 	 * @return the check
 	 */
-	public static LeafCheck<NumberSchema, String> whenNumberValuePathEndsWith(String... pathSegments) {
+	public static LeafCheck<NumberSchema, Number> whenNumberValuePathEndsWith(String... pathSegments) {
 		return new LeafCheck<>(
 			NumberSchema.class,
 			Abst.buildPathPredicate(Path.of(pathSegments), Path.INSTANCE::toEndsWithRegEx)
@@ -461,7 +461,7 @@ public interface Check<S extends JsonSchema, T, O extends Check<S, T, O>> {
 	 * @param pathSegments the segments of the path
 	 * @return the check
 	 */
-	public static LeafCheck<NumberSchema, String> whenNumberValuePathContains(String... pathSegments) {
+	public static LeafCheck<NumberSchema, Number> whenNumberValuePathContains(String... pathSegments) {
 		return new LeafCheck<>(
 			NumberSchema.class,
 			Abst.buildPathPredicate(Path.of(pathSegments), Path.INSTANCE::toContainsRegEx)
@@ -474,7 +474,7 @@ public interface Check<S extends JsonSchema, T, O extends Check<S, T, O>> {
 	 * @param pathSegments the segments of the path
 	 * @return the check
 	 */
-	public static LeafCheck<NumberSchema, String> whenNumberValuePathEquals(String... pathSegments) {
+	public static LeafCheck<NumberSchema, Number> whenNumberValuePathEquals(String... pathSegments) {
 		return new LeafCheck<>(
 			NumberSchema.class,
 			Abst.buildPathPredicate(Path.of(pathSegments), Path.INSTANCE::toRegEx)
@@ -507,7 +507,7 @@ public interface Check<S extends JsonSchema, T, O extends Check<S, T, O>> {
 	 * @param pathSegments the segments of the path
 	 * @return the check
 	 */
-	public static LeafCheck<BooleanSchema, String> whenBooleanValuePathStartsWith(String... pathSegments) {
+	public static LeafCheck<BooleanSchema, Boolean> whenBooleanValuePathStartsWith(String... pathSegments) {
 		return new LeafCheck<>(
 			BooleanSchema.class,
 			Abst.buildPathPredicate(Path.of(pathSegments), Path.INSTANCE::toStartsWithRegEx)
@@ -520,7 +520,7 @@ public interface Check<S extends JsonSchema, T, O extends Check<S, T, O>> {
 	 * @param pathSegments the segments of the path
 	 * @return the check
 	 */
-	public static LeafCheck<BooleanSchema, String> whenBooleanValuePathEndsWith(String... pathSegments) {
+	public static LeafCheck<BooleanSchema, Boolean> whenBooleanValuePathEndsWith(String... pathSegments) {
 		return new LeafCheck<>(
 			BooleanSchema.class,
 			Abst.buildPathPredicate(Path.of(pathSegments), Path.INSTANCE::toEndsWithRegEx)
@@ -528,13 +528,12 @@ public interface Check<S extends JsonSchema, T, O extends Check<S, T, O>> {
 	}
 
 	/**
-	 * Creates a check of the boolean values whose path contains the path formed by the given segments: unlike the other
-	 * {@code ...PathEquals} methods, it does not require the whole path to match.
+	 * Creates a check of the boolean values whose path contains the path formed by the given segments.
 	 *
 	 * @param pathSegments the segments of the path
 	 * @return the check
 	 */
-	public static LeafCheck<BooleanSchema, String> whenBooleanValuePathEquals(String... pathSegments) {
+	public static LeafCheck<BooleanSchema, Boolean> whenBooleanValuePathContains(String... pathSegments) {
 		return new LeafCheck<>(
 			BooleanSchema.class,
 			Abst.buildPathPredicate(Path.of(pathSegments), Path.INSTANCE::toContainsRegEx)
@@ -542,13 +541,12 @@ public interface Check<S extends JsonSchema, T, O extends Check<S, T, O>> {
 	}
 
 	/**
-	 * Creates a check of the boolean values whose path is the path formed by the given segments: unlike the other
-	 * {@code ...PathContains} methods, it requires the whole path to match.
+	 * Creates a check of the boolean values whose path is the path formed by the given segments.
 	 *
 	 * @param pathSegments the segments of the path
 	 * @return the check
 	 */
-	public static LeafCheck<BooleanSchema, String> whenBooleanValuePathContains(String... pathSegments) {
+	public static LeafCheck<BooleanSchema, Boolean> whenBooleanValuePathEquals(String... pathSegments) {
 		return new LeafCheck<>(
 			BooleanSchema.class,
 			Abst.buildPathPredicate(Path.of(pathSegments), Path.INSTANCE::toRegEx)
@@ -1044,9 +1042,8 @@ public interface Check<S extends JsonSchema, T, O extends Check<S, T, O>> {
 
 	/**
 	 * A group of checks, created by the methods of {@link Check} for all the kinds of node, such as
-	 * {@link Check#forAll()}: the validator registers each of its checks ({@link Validator#registerCheck(Check...)}).
-	 * Unlike the other checks, {@link #execute(Consumer)} sets the action on each check of the group, replacing its
-	 * actions, and it fails with a {@link ClassCastException} if the group contains another group.
+	 * {@link Check#forAll()}: the validator registers each of its checks ({@link Validator#registerCheck(Check...)}),
+	 * and {@link #execute(Consumer)} adds the action to each of them, the checks of the nested groups included.
 	 */
 	public static class Group implements Check<JsonSchema, Object, Group> {
 		Collection<Check<?, ?, ?>> items;
@@ -1073,7 +1070,7 @@ public interface Check<S extends JsonSchema, T, O extends Check<S, T, O>> {
 		@Override
 		public Check.Group execute(Consumer<Path.Validation.Context<JsonSchema, Object>> action) {
 			for (Check<?, ?, ?> item : this.items) {
-				((Abst<?, ?, ?>)item).action = (Consumer)action;
+				item.execute((Consumer)action);
 			}
 			return this;
 		}

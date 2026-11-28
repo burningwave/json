@@ -57,13 +57,15 @@ public class LeafCheck<S extends JsonSchema, T> extends Check.Abst<S, T, LeafChe
 
 		/**
 		 * Adds an action that rejects an empty string with the check type {@code IS_EMPTY} and the message
-		 * {@code is empty}. On a {@code null} value, the action throws a {@link NullPointerException}.
+		 * {@code is empty}. It does not reject a {@code null} value, which {@link Check#checkMandatory()} rejects if
+		 * the node is required.
 		 *
 		 * @return this check
 		 */
 		public OfString checkNotEmpty() {
 			return (OfString)execute(pathValidationContext -> {
-				if (pathValidationContext.getRawValue().isEmpty()) {
+				String value = pathValidationContext.getRawValue();
+				if (value != null && value.isEmpty()) {
 					pathValidationContext.rejectValue("IS_EMPTY", "is empty");
 				}
 			});

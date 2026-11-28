@@ -40,6 +40,7 @@ import org.burningwave.Strings;
 import org.burningwave.Throwables;
 
 import com.fasterxml.jackson.module.jsonSchema.JsonSchema;
+import com.fasterxml.jackson.module.jsonSchema.types.AnySchema;
 import com.fasterxml.jackson.module.jsonSchema.types.ArraySchema;
 import com.fasterxml.jackson.module.jsonSchema.types.BooleanSchema;
 import com.fasterxml.jackson.module.jsonSchema.types.IntegerSchema;
@@ -153,10 +154,9 @@ public interface Validation {
 		}
 
 		/**
-		 * Selects groups of checks ({@link Validator#registerCheck(String, Check...)}) to execute instead of the checks
-		 * registered without a group. With the current implementation the validation fails when groups are selected: it
-		 * throws a {@link ClassCastException}, or a {@link NullPointerException} if a selected group has no checks of a
-		 * kind, see {@link Validator#computeChecks(java.util.Collection, java.util.Map, java.util.Collection)}.
+		 * Selects groups of checks ({@link Validator#registerCheck(String, Check...)}): the validation executes the
+		 * checks of the selected groups instead of the checks registered without a group, see
+		 * {@link Validator#computeChecks(java.util.Collection, java.util.Map, java.util.Collection)}.
 		 *
 		 * @param checkGroupIds the identifiers of the groups
 		 * @return this configuration
@@ -272,30 +272,33 @@ public interface Validation {
 		}
 
 		boolean checkValue(JsonSchema jsonSchema, Object value) {
-			if (value != null) {
-				if (!checkUnindexedObject(jsonSchema, value)) {
+			if (value == null) {
+				return true;
+			}
+			if (jsonSchema instanceof ArraySchema) {
+				if (!(value instanceof Collection)) {
 					return false;
-				} else if (jsonSchema instanceof ArraySchema) {
-					if (!(value instanceof Collection)) {
-						return false;
-					}
-					JsonSchema itemsSchema = ((ArraySchema)jsonSchema).getItems().asSingleItems().getSchema();
+				}
+				JsonSchema itemsSchema = ((ArraySchema)jsonSchema).getItems().asSingleItems().getSchema();
+				if (itemsSchema != null) {
 					for (Object item : (Collection<?>)value) {
-						if (!checkUnindexedObject(itemsSchema, item)) {
+						if (item != null && !checkUnindexedObject(itemsSchema, item)) {
 							return false;
 						}
 					}
 				}
+				return true;
 			}
-			return true;
+			return checkUnindexedObject(jsonSchema, value);
 		}
 
 		private boolean checkUnindexedObject(JsonSchema jsonSchema, Object value) {
 			return (jsonSchema instanceof ObjectSchema && value instanceof Map) ||
 				(jsonSchema instanceof StringSchema && value instanceof String) ||
 				(jsonSchema instanceof IntegerSchema && value instanceof Integer) ||
-				 (jsonSchema instanceof NumberSchema && value instanceof Number) ||
-				 (jsonSchema instanceof BooleanSchema && value instanceof Boolean);
+				(jsonSchema instanceof NumberSchema && !(jsonSchema instanceof IntegerSchema) && value instanceof Number) ||
+				(jsonSchema instanceof BooleanSchema && value instanceof Boolean) ||
+				(jsonSchema instanceof AnySchema && !(value instanceof Map) && !(value instanceof Collection));
 		}
 
 		/**

@@ -37,8 +37,9 @@ import com.fasterxml.jackson.module.jsonSchema.types.ArraySchema;
 /**
  * A check of the arrays of a JSON object, created by the methods of {@link Check} for the arrays, such as
  * {@link Check#forAllIndexedObjects()}: the raw value of each node is the list of its elements, and a check created for
- * a type of element selects only the arrays whose items have a JSON schema of that type. These checks are executed only
- * in the validation of an object of a class (see {@link Validator#validateRaw(Validation.Context)}).
+ * a type of element selects only the arrays whose items have a JSON schema of that type or, in the validation of a map,
+ * a collection of maps or a value, the collections whose elements have that type (see
+ * {@link Validator#processCheck(Validation.Context, java.util.function.Function, Check.Abst)}).
  *
  * @param <I> the type of the elements
  */

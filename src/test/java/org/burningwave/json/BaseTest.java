@@ -5,10 +5,16 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import org.burningwave.Strings;
 import org.burningwave.Throwables;
@@ -174,6 +180,28 @@ public class BaseTest {
 
 	public static void logDebug(Supplier<String> classNameSupplier, String message, Object... arguments) {
 		System.out.println(classNameSupplier.get() + " - " + Strings.INSTANCE.compile(message, arguments));
+	}
+
+	static Map<String, Object> mapOf(Object... keysAndValues) {
+		Map<String, Object> map = new LinkedHashMap<>();
+		for (int i = 0; i < keysAndValues.length; i += 2) {
+			map.put((String)keysAndValues[i], keysAndValues[i + 1]);
+		}
+		return map;
+	}
+
+	@SuppressWarnings({"rawtypes", "unchecked"})
+	static List<String> pathsSelectedBy(Object jsonObject, Check check) {
+		List<String> paths = new ArrayList<>();
+		Consumer<Path.Validation.Context<?, ?>> action = pathValidationContext -> paths.add(pathValidationContext.getPath());
+		Facade facade = Facade.create();
+		facade.validator().registerCheck(check.execute(action));
+		facade.validator().validate(Validation.Config.forJsonObject(jsonObject).withCompleteValidation());
+		return paths;
+	}
+
+	static List<String> messagesOf(Collection<Throwable> exceptions) {
+		return exceptions.stream().map(Throwable::getMessage).sorted().collect(Collectors.toList());
 	}
 
 }

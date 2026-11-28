@@ -9,7 +9,9 @@ import org.junit.runner.RunWith;
 @RunWith(JUnitPlatform.class)
 //@SelectPackages("org.burningwave.json")
 @SelectClasses({
+	CheckTest.class,
 	ObjectHandlerTest.class,
+	PathValidationContextTest.class,
 	ValidatorTest.class
 })
 @ExcludeTags("Heavy")

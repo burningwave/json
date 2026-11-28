@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -46,6 +47,7 @@ import org.json.JSONException;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.module.jsonSchema.JsonSchema;
+import com.fasterxml.jackson.module.jsonSchema.types.AnySchema;
 import com.fasterxml.jackson.module.jsonSchema.types.ArraySchema;
 import com.fasterxml.jackson.module.jsonSchema.types.ArraySchema.Items;
 import com.fasterxml.jackson.module.jsonSchema.types.ArraySchema.SingleItems;
@@ -364,7 +366,7 @@ public class Validator {
 	 * Validates a map, a collection of maps or a simple value, which have no JSON schema: it applies the checks of the
 	 * objects, then those of the arrays and then those of the values, each one with an empty schema of its type
 	 * ({@link #buildSchemaMock(Class, Class)}). The path filter and the check filter of the configuration are not
-	 * applied. The checks of the arrays are not executed, since no value passes the check of the type of an array.
+	 * applied.
 	 *
 	 * @param validationContext the context of the validation
 	 */
@@ -387,10 +389,8 @@ public class Validator {
 	}
 
 	/**
-	 * Applies checks of a kind to a map, a collection of maps or a simple value: a check whose predicate is a path
-	 * predicate is applied by {@link #processPathCheck(Validation.Context, Function, Check.Abst)}, any other check by
-	 * {@link #processCheck(Validation.Context, Function, Check.Abst)}. The checks created by the methods of
-	 * {@link Check} combine their predicate with the type of the check, so the latter applies them.
+	 * Applies checks of a kind to a map, a collection of maps or a simple value, one after another, with
+	 * {@link #processCheck(Validation.Context, Function, Check.Abst)}.
 	 *
 	 * @param <S> the type of the JSON schemas of the checks
 	 * @param <T> the type of the values of the nodes
@@ -405,11 +405,7 @@ public class Validator {
 		Function<C, S> schemaMockBuilder
 	) {
 		for (C check : checkList) {
-			if (check.predicate instanceof Path.Predicate) {
-				processPathCheck(validationContext, schemaMockBuilder, check);
-			} else {
-				processCheck(validationContext, schemaMockBuilder, check);
-			}
+			processCheck(validationContext, schemaMockBuilder, check);
 		}
 	}
 
@@ -425,7 +421,10 @@ public class Validator {
 	 * @param validationContext the context of the validation
 	 * @param schemaMockBuilder the builder of the empty schema of the type of the check
 	 * @param check the check
+	 * @deprecated the validator does not use this method: it applies every check, the checks of the paths included,
+	 * with {@link #processCheck(Validation.Context, Function, Check.Abst)}
 	 */
+	@Deprecated
 	protected <S extends JsonSchema, T, C extends Check.Abst<S, T, C>> void processPathCheck(
 		Validation.Context validationContext,
 		Function<C, S> schemaMockBuilder,
@@ -462,7 +461,15 @@ public class Validator {
 
 	/**
 	 * Applies a check to each node whose value has the type of the check, executing its actions on the nodes that
-	 * satisfy its predicate.
+	 * satisfy its predicate. A {@code null} value has every type; any other value must be:
+	 * <ul>
+	 * <li>a map, for the checks of the objects;</li>
+	 * <li>a collection, for the checks of the arrays, whose elements that are not {@code null} must have the type of
+	 * the elements of the check, if it has one;</li>
+	 * <li>neither a map nor a collection, for the checks of the values of any type;</li>
+	 * <li>a string, an {@link Integer}, a {@link Number} or a {@link Boolean}, for the checks of the strings, of the
+	 * integers, of the numbers and of the booleans.</li>
+	 * </ul>
 	 *
 	 * @param <S> the type of the JSON schema of the check
 	 * @param <T> the type of the values of the nodes
@@ -496,7 +503,8 @@ public class Validator {
 
 	/**
 	 * Builds an empty JSON schema of a type, marked as built by the validator: an object, a string, an integer, a
-	 * number, a boolean or an array, whose items have an empty schema of the nested type.
+	 * number, a boolean, an array, whose items have an empty schema of the nested type, or, for {@link JsonSchema}
+	 * itself, a schema of any type ({@link AnySchema}).
 	 *
 	 * @param <S> the type of the schema
 	 * @param schemaClass the type of the schema, or {@code null}
@@ -526,6 +534,8 @@ public class Validator {
 					}
 				});
 				schema = (S)arraySchema;
+			} else if (schemaClass.equals(JsonSchema.class)) {
+				schema = (S)new AnySchema();
 			}
 			if (schema != null) {
 				schema.setDescription(Validation.Context.MOCK_SCHEMA_LABEL);
@@ -786,10 +796,10 @@ public class Validator {
 	}
 
 	/**
-	 * Returns the checks of a kind for the groups selected by a validation: if no group is selected, the checks
-	 * registered without a group; otherwise a list with, for each group, its collection of checks of the kind, or
-	 * {@code null} if it has none, which the visit treats as a check (see
-	 * {@link Validation.Config#withTheseChecks(String...)}).
+	 * Returns the checks of a kind for the groups selected by a validation
+	 * ({@link Validation.Config#withTheseChecks(String...)}): if no group is selected, the checks registered without a
+	 * group; otherwise the checks of the kind of the selected groups, group by group in the order of the selection,
+	 * each group once.
 	 *
 	 * @param <C> the type of the checks
 	 * @param groupIds the identifiers of the selected groups
@@ -802,14 +812,14 @@ public class Validator {
 		Map<String, Collection<C>> registeredChecks,
 		Collection<C> defaultChecks
 	) {
-		return (Collection<C>)groupIds.stream().map(registeredChecks::get)
-		.collect(
-			Collectors.collectingAndThen(
-				Collectors.toList(),
-				list ->
-					list.isEmpty() ? defaultChecks : list
-			)
-		);
+		if (groupIds.isEmpty()) {
+			return defaultChecks;
+		}
+		return groupIds.stream().distinct()
+			.map(registeredChecks::get)
+			.filter(Objects::nonNull)
+			.flatMap(Collection::stream)
+			.collect(Collectors.toList());
 	}
 
 	/**
